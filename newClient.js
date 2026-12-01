@@ -9,11 +9,10 @@ socket.on('connect', () => {
         sender: "sender B",
         message: "Hello from client B"
     })
+
 })
 
 socket.on("message", (message) => {
-    console.log(
-        `sender: ${message.sender},
-message: ${message.message}`       
-    )
+    console.log(message)
 })
+

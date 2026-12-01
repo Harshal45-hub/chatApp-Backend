@@ -1,34 +1,37 @@
+require("dotenv").config()
+const { Server } = require('socket.io')
 const app = require('./src/app')
-const connectDB = require('./src/config/db')
-
 const http = require('http')
-const {Server} = require('socket.io')
+const connectDB = require('./src/config/db')
 
 
 const server = http.createServer(app)
 
 const io = new Server(server)
 
-io.on("connect", (socket) => {
-    console.log("A client connected", socket.id)
+io.on("connection", (socket) => {
 
-    socket.on("message", (message) => {
-        console.log("message received:", message)
+   io.emit("message", "Hello from server!!!")
 
-        socket.broadcast.emit("message", message)
-    })
+  console.log("connected", socket.id)
 
-})
-
-connectDB()
-.then(() => {
-    server.listen(5000, () => {
-    console.log("app is listening on port 5000")
-})
-})
-.catch(err => {
-    console.log("server unable to listen", err)
+  socket.on("message", (message) => {
+    console.log('client says:', message)
+  })
 })
 
 
 
+
+
+const startServer = async () => {
+  await connectDB()
+  server.listen(5000, () => {
+    console.log("server is listening on port 5000")
+  })
+}
+
+startServer().catch((error) => {
+  console.error("Unable to start server:", error)
+  process.exitCode = 1
+})

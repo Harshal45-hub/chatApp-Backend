@@ -6,9 +6,9 @@ const userRegistry = async (req, res) => {
 
     try {
 
-        const { email, password } = req.body
+        const { email, fid } = req.body
 
-        if (!email || !password) {
+        if (!email || !fid) {
             return res.status(400).json({
                 message: "enter the credentilas properly"
             })
@@ -16,7 +16,6 @@ const userRegistry = async (req, res) => {
 
         const firebaseUser = await auth.createUser({
             email: email,
-            password: password,
         })
 
         if (!firebaseUser) {
@@ -92,7 +91,9 @@ const userGoogleSignInRegistry = async (req, res) => {
             provider: provider
         })
 
-        res.status(200).json({
+        console.log(user)
+
+        return res.status(200).json({
             message: "user created!!!",
             user: user
         })

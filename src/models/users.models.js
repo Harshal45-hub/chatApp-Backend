@@ -19,7 +19,8 @@ const userSchema = new mongoose.Schema(
         name: {
             type: String,
             default: '',
-            trim: true
+            trim: true,
+            lowercase: true
         },
 
         profilePicture: {

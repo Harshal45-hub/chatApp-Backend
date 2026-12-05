@@ -5,29 +5,34 @@ const verifyFirebaseToken = async (req, res, next) => {
     try {
 
         const authHeader = req.headers.authorization;
-        if (!authHeader?.startswith('Bearer ')) {
+
+        if (
+            typeof authHeader !== 'string' ||
+            !authHeader.startsWith('Bearer ')
+        ) {
             return res.status(401).json({
-                message: 'Unauthorized user',
+                message: 'Unauthorized user'
             });
         }
 
-        const token = authHeader.split(' ')[1]
+        const token = authHeader.split(' ')[1];
 
-        const decodedToken = await auth().verifyToken(token)
-        
-        req.user = decodedToken
+        const decodedToken = await auth.verifyIdToken(token, true);
 
-        next()
+        req.user = decodedToken;
+
+        next();
 
     } catch (error) {
 
         console.error('AUTH ERROR:', error.message);
+
         return res.status(401).json({
-            message: "Invalid or expired token"
-        })
+            message: 'Invalid or expired token'
+        });
 
     }
 
-}
+};
 
-module.exports = {verifyFirebaseToken}
+module.exports = { verifyFirebaseToken };

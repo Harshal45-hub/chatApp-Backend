@@ -58,55 +58,80 @@ const userGoogleSignInRegistry = async (req, res) => {
 
     try {
 
-        const { token } = req.body
+        const { token } = req.body;
 
-        if(!token){
+        if (!token) {
             return res.status(400).json({
-                message: "token did not found!!"
-            })
+                message: 'Token not found'
+            });
         }
 
-        const decodedToken = await auth.verifyIdToken(token)
+        // Verify Firebase ID Token
+        const decodedToken = await auth.verifyIdToken(token);
 
-        const { uid, email, name } = decodedToken
+        const { uid, email, name, picture } = decodedToken;
 
-        const userRecord = await auth.getUser(uid)
+        if (!email) {
+            return res.status(400).json({
+                message: 'Email not found'
+            });
+        }
 
-        const provider = userRecord.providerData[0].providerId || 'unknown'
+        const normalizedEmail = email.trim().toLowerCase();
 
-        const isUserAlreadyExists = await userModel.findOne({
-            email: email
-        })
+        // First check using Firebase UID
+        let user = await userModel.findOne({
+            fid: uid
+        });
 
-        if (isUserAlreadyExists) {
+        if (user) {
+
+            user.lastLogin = new Date();
+
+            await user.save();
+
             return res.status(200).json({
-                message: "user already exists"
-            })
+                message: 'User already registered',
+                user
+            });
         }
 
-        const user = await userModel.create({
+        // Check whether email already exists with another UID
+        const existingEmail = await userModel.findOne({
+            email: normalizedEmail
+        });
+
+        if (existingEmail) {
+            return res.status(409).json({
+                message: 'Email already exists with a different Firebase UID'
+            });
+        }
+
+        // Create MongoDB user
+        user = await userModel.create({
             fid: uid,
-            email: email,
-            name: name,
-            provider: provider
-        })
+            email: normalizedEmail,
+            name: name || '',
+            profilePicture: picture || '',
+            provider: 'google.com',
+            isEmailVerified: decodedToken.email_verified || false,
+            lastLogin: new Date()
+        });
 
-        console.log(user)
-
-        return res.status(200).json({
-            message: "user created!!!",
-            user: user
-        })
+        return res.status(201).json({
+            message: 'User registered successfully',
+            user
+        });
 
     } catch (error) {
 
+        console.log('GOOGLE REGISTRATION ERROR:', error.message);
+
         return res.status(500).json({
-            message: "internal server error !!!"
-        })
-
+            message: error.message
+        });
     }
-
-}
+};
 
 
 module.exports = { userRegistry, userGoogleSignInRegistry }

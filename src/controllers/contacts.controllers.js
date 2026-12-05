@@ -107,6 +107,16 @@ const removeContact = async (req, res) => {
 
         const searchValue = identifier.trim().toLowerCase();
 
+        const host = userModel.findOne({
+            fid: req.user.uid
+        })
+
+        if (!host) {
+            return res.status(404).json({
+                message: 'User not found'
+            });
+        }
+
         let contacts = await contactsModel.findOne({
             host: req.user._id
         });
@@ -152,8 +162,54 @@ const removeContact = async (req, res) => {
 };
 
 
+const getContacts = async (req, res) => {
 
-module.exports = { addContact, removeContact }
+    try {
+
+        // Find MongoDB user using Firebase UID
+        const host = await userModel.findOne({
+            fid: req.user.uid
+        });
+
+
+        if (!host) {
+            return res.status(404).json({
+                message: 'User not found'
+            });
+        }
+
+        // Find contact list using MongoDB ObjectId
+        const contactList = await contactsModel
+            .findOne({
+                host: host._id
+            })
+            .populate('contacts', 'name email');
+
+        if (!contactList) {
+            return res.status(200).json({
+                message: 'No contacts found',
+                contacts: []
+            });
+        }
+
+        return res.status(200).json({
+            message: 'Contacts fetched successfully',
+            contacts: contactList.contacts
+        });
+
+    } catch (error) {
+
+        console.log(error);
+
+        return res.status(500).json({
+            message: error.message
+        });
+    }
+};
+
+
+
+module.exports = { addContact, removeContact, getContacts }
 
 
 

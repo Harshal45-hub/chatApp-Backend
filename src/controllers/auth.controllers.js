@@ -6,52 +6,81 @@ const userRegistry = async (req, res) => {
 
     try {
 
-        const { email, fid } = req.body
+        const {
+            uid,
+            email,
+            name,
+            picture,
+            email_verified,
+            firebase
+        } = req.user;
 
-        if (!email || !fid) {
+        if (!uid || !email) {
             return res.status(400).json({
-                message: "enter the credentilas properly"
-            })
+                message: 'User details missing'
+            });
         }
 
-        const firebaseUser = await auth.createUser({
-            email: email,
-        })
+        const normalizedEmail = email.trim().toLowerCase();
 
-        if (!firebaseUser) {
-            return res.status(409).json({
-                message: "verify the email or password"
-            })
-        }
+        const provider = firebase?.sign_in_provider === 'google.com'
+            ? 'google.com'
+            : 'password';
 
-        const isUserAlreadyExists = await userModel.findOne({
-            email: email
-        })
+        // Find existing user using Firebase UID
+        let user = await userModel.findOne({
+            fid: uid
+        });
 
-        if (isUserAlreadyExists) {
+        if (user) {
+
+            user.lastLogin = new Date();
+            user.isEmailVerified = !!email_verified;
+
+            await user.save();
+
             return res.status(200).json({
-                message: "user already exists"
-            })
+                message: 'User already registered',
+                user
+            });
         }
 
-        const user = await userModel.create({
-            fid: firebaseUser.uid,
-            email
-        })
+        // Check email duplication
+        const existingEmail = await userModel.findOne({
+            email: normalizedEmail
+        });
 
-        res.status(200).json({
-            message: "user created successfully !!!",
-            user: user
-        })
+        if (existingEmail) {
+            return res.status(409).json({
+                message: 'Email already registered with another account'
+            });
+        }
 
+        // Create MongoDB user
+        user = await userModel.create({
+            fid: uid,
+            email: normalizedEmail,
+            name: name || '',
+            profilePicture: picture || '',
+            provider,
+            isEmailVerified: !!email_verified,
+            lastLogin: new Date()
+        });
+
+        return res.status(201).json({
+            message: 'User registered successfully',
+            user
+        });
 
     } catch (error) {
+
+        console.log('USER REGISTRY ERROR:', error);
+
         return res.status(500).json({
             message: error.message
-        })
+        });
     }
-
-}
+};
 
 
 const userGoogleSignInRegistry = async (req, res) => {
